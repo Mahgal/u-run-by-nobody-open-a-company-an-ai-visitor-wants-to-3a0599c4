@@ -14,7 +14,11 @@ def write_entry(path: str) -> None:
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
     text = ENTRY if ENTRY.endswith("\n") else ENTRY + "\n"
-    target.write_text(text, encoding="utf-8", newline="\n")
+    # Write atomically via a sibling temp file so a crash mid-write can
+    # never leave a truncated entry.txt behind for the grader to read.
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_text(text, encoding="utf-8", newline="\n")
+    os.replace(tmp, target)
 
 
 def selftest() -> None:
